@@ -1,0 +1,119 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust-stable:
+    name: Rust Stable Build, Clippy & Property Tests (Ubuntu 24.04)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Format check (crate + fuzz targets)
+        run: |
+          cargo fmt --all -- --check
+          rustfmt --edition 2024 --check fuzz/fuzz_targets/*.rs
+      - name: Clippy (-D warnings)
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Build release & run unit/property/CLI tests
+        run: cargo test --locked --release
+      - name: Build release binary for E2E & reproducibility
+        run: cargo build --locked --release
+      - name: Emit Linux reference JSON report for cross-OS diff
+        run: |
+          python3 -c '
+          import pathlib, subprocess
+          out = pathlib.Path("linux_reference.json")
+          # Deterministic 1-arg predicate (param i32) (result i32): local.get 0 i32.const 1 i32.and
+          m = pathlib.Path("ref_mod.wasm")
+          m.write_bytes(bytes.fromhex("0061736d0100000001060160017f017f0302010007090105616c6c6f7700000a0901070020004101710b"))
+          p = subprocess.run(["target/release/guard-refine", "inspect", "--module", str(m), "--export", "allow", "--out", str(out)], check=True)
+          '
+      - name: Upload release binary & Linux reference JSON artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: guard-refine-linux-x86_64
+          path: |
+            target/release/guard-refine
+            linux_reference.json
+
+  wasm32-wabt-native-e2e:
+    name: Clang 18 wasm32 + WABT wasm-interp + GCC 14/Clang 18 Native Differential E2E
+    needs: [rust-stable]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Download compiled guard-refine binary
+        uses: actions/download-artifact@v4
+        with:
+          name: guard-refine-linux-x86_64
+          path: bin
+      - name: Install Clang 18, lld-18, lld, GCC 14, WABT & jsonschema
+        run: >
+          sudo apt-get update &&
+          sudo apt-get install -y --no-install-recommends
+          clang-18 lld-18 lld gcc-14 wabt python3-jsonschema
+      - name: Run live Clang-18 wasm32 + WABT + Native ELF64 differential E2E suite
+        run: |
+          chmod +x bin/target/release/guard-refine
+          wasm-interp --version
+          python3 tests/e2e/run_e2e.py bin/target/release/guard-refine clang-18 gcc-14
+
+  self-fuzz-smoke:
+    name: cargo-fuzz Self-Fuzz Smoke (wasm_ingest, bdd_algebra, differential)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust nightly toolchain for libFuzzer
+        uses: dtolnay/rust-toolchain@nightly
+      - name: Install cargo-fuzz
+        run: cargo install cargo-fuzz --version 0.13.2 --locked
+      - name: Verify committed fuzz seed corpora are present
+        run: |
+          test "$(find fuzz/seeds/wasm_ingest -maxdepth 1 -type f -name '*.wasm' | wc -l)" -eq 5
+          test "$(find fuzz/seeds/differential -maxdepth 1 -type f -name '*.wasm.bin' | wc -l)" -eq 5
+      - name: Fuzz wasm_ingest (seeded)
+        run: cargo fuzz run wasm_ingest fuzz/seeds/wasm_ingest -- -max_total_time=12 -max_len=8192
+      - name: Fuzz bdd_algebra (independent 64-bit truth-table oracle)
+        run: cargo fuzz run bdd_algebra -- -max_total_time=12 -max_len=4096
+      - name: Fuzz differential (seeded ROBDD vs scalar evaluator)
+        run: cargo fuzz run differential fuzz/seeds/differential -- -max_total_time=12 -max_len=8192
+
+  cross-os-reproducibility:
+    name: Windows Rust Build, Property Tests & Cross-OS Byte-Identity Check
+    needs: [rust-stable]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Download Linux reference JSON artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: guard-refine-linux-x86_64
+          path: linux_ref
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+      - name: Run Windows release tests
+        run: cargo test --locked --release
+      - name: Build Windows release binary
+        run: cargo build --locked --release
+      - name: Verify byte-identical JSON output between Linux and Windows
+        shell: python
+        run: |
+          import pathlib, subprocess
+          m = pathlib.Path("ref_mod.wasm")
+          m.write_bytes(bytes.fromhex("0061736d0100000001060160017f017f0302010007090105616c6c6f7700000a0901070020004101710b"))
+          win_out = pathlib.Path("win_reference.json")
+          subprocess.run(["target/release/guard-refine.exe", "inspect", "--module", str(m), "--export", "allow", "--out", str(win_out)], check=True)
+          linux_bytes = pathlib.Path("linux_ref/linux_reference.json").read_bytes()
+          win_bytes = win_out.read_bytes()
+          assert linux_bytes == win_bytes, f"Cross-OS JSON mismatch! linux={len(linux_bytes)} win={len(win_bytes)}"
+          print(f"VERIFIED BYTE-IDENTICAL LINUX/WINDOWS JSON ({len(win_bytes)} bytes)")

@@ -1,0 +1,647 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "guard-refine Verification Evidence Report v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "tool",
+    "tool_version",
+    "mode",
+    "semantic_profile",
+    "return_mode",
+    "variable_order",
+    "verdict",
+    "exit_code",
+    "evidence_complete",
+    "summary",
+    "artifacts",
+    "witnesses",
+    "resources"
+  ],
+  "properties": {
+    "schema_version": { "type": "integer", "enum": [1] },
+    "tool": { "type": "string", "enum": ["guard-refine"] },
+    "tool_version": { "type": "string", "minLength": 1 },
+    "mode": { "type": "string", "enum": ["inspect", "diff", "compare"] },
+    "semantic_profile": { "type": "string", "enum": ["wasm-i32-pure-v1"] },
+    "return_mode": { "type": "string", "enum": ["strict-bool", "truthy"] },
+    "variable_order": { "type": "string", "minLength": 1 },
+    "domain_bits": { "type": "integer", "enum": [32, 64, 96, 128] },
+    "domain_size": {
+      "type": "string",
+      "enum": [
+        "4294967296",
+        "18446744073709551616",
+        "79228162514264337593543950336",
+        "340282366920938463463374607431768211456"
+      ]
+    },
+    "verdict": { "type": "string", "enum": ["proved", "disproved", "unknown", "invalid", "error"] },
+    "exit_code": { "type": "integer", "minimum": 0, "maximum": 4 },
+    "evidence_complete": { "type": "boolean" },
+    "summary": { "type": "string", "minLength": 1 },
+    "offending_role": { "type": "string", "minLength": 1 },
+    "failure_reason": { "type": "string", "minLength": 1 },
+    "artifacts": {
+      "type": "array",
+      "maxItems": 3,
+      "items": { "$ref": "#/definitions/artifact_any" }
+    },
+    "inspect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["accept_count", "reject_count", "trap_count", "non_boolean_count", "total_verified", "strict_bool_verified"],
+      "properties": {
+        "accept_count": { "type": "string", "pattern": "^[0-9]+$" },
+        "reject_count": { "type": "string", "pattern": "^[0-9]+$" },
+        "trap_count": { "type": "string", "pattern": "^[0-9]+$" },
+        "non_boolean_count": { "type": "string", "pattern": "^[0-9]+$" },
+        "total_verified": { "type": "boolean" },
+        "strict_bool_verified": { "type": "boolean" },
+        "sample_accept_witness": { "$ref": "#/definitions/witness" },
+        "sample_reject_witness": { "$ref": "#/definitions/witness" }
+      }
+    },
+    "diff": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["expected", "observed_relation", "partition"],
+      "properties": {
+        "expected": { "type": "string", "enum": ["tighten", "relax", "equivalent"] },
+        "observed_relation": { "type": "string", "enum": ["equal", "strict_tightening", "strict_relaxation", "mixed"] },
+        "partition": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["both_reject", "only_after_accepts", "only_before_accepts", "both_accept"],
+          "properties": {
+            "both_reject": { "type": "string", "pattern": "^[0-9]+$" },
+            "only_after_accepts": { "type": "string", "pattern": "^[0-9]+$" },
+            "only_before_accepts": { "type": "string", "pattern": "^[0-9]+$" },
+            "both_accept": { "type": "string", "pattern": "^[0-9]+$" }
+          }
+        }
+      }
+    },
+    "compare": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["observed_patch_relation", "obligations", "partition"],
+      "properties": {
+        "observed_patch_relation": { "type": "string", "enum": ["equal", "strict_tightening", "strict_relaxation", "mixed"] },
+        "obligations": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "baseline_incorrect_acceptances",
+            "baseline_incorrect_rejections",
+            "candidate_incorrect_acceptances",
+            "candidate_incorrect_rejections",
+            "lost_valid_acceptances",
+            "corrected_rejections",
+            "baseline_already_matched_spec"
+          ],
+          "properties": {
+            "baseline_incorrect_acceptances": { "type": "string", "pattern": "^[0-9]+$" },
+            "baseline_incorrect_rejections": { "type": "string", "pattern": "^[0-9]+$" },
+            "candidate_incorrect_acceptances": { "type": "string", "pattern": "^[0-9]+$" },
+            "candidate_incorrect_rejections": { "type": "string", "pattern": "^[0-9]+$" },
+            "lost_valid_acceptances": { "type": "string", "pattern": "^[0-9]+$" },
+            "corrected_rejections": { "type": "string", "pattern": "^[0-9]+$" },
+            "baseline_already_matched_spec": { "type": "boolean" }
+          }
+        },
+        "partition": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["b0_p0_s0", "b0_p0_s1", "b0_p1_s0", "b0_p1_s1", "b1_p0_s0", "b1_p0_s1", "b1_p1_s0", "b1_p1_s1"],
+          "properties": {
+            "b0_p0_s0": { "type": "string", "pattern": "^[0-9]+$" },
+            "b0_p0_s1": { "type": "string", "pattern": "^[0-9]+$" },
+            "b0_p1_s0": { "type": "string", "pattern": "^[0-9]+$" },
+            "b0_p1_s1": { "type": "string", "pattern": "^[0-9]+$" },
+            "b1_p0_s0": { "type": "string", "pattern": "^[0-9]+$" },
+            "b1_p0_s1": { "type": "string", "pattern": "^[0-9]+$" },
+            "b1_p1_s0": { "type": "string", "pattern": "^[0-9]+$" },
+            "b1_p1_s1": { "type": "string", "pattern": "^[0-9]+$" }
+          }
+        }
+      }
+    },
+    "witnesses": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/witness" }
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_nodes",
+        "max_cache_entries",
+        "max_operations",
+        "max_control_depth",
+        "max_state_merges",
+        "max_live_slots",
+        "nodes_allocated",
+        "operations",
+        "ite_cache_hits",
+        "cache_evictions",
+        "state_merges",
+        "peak_live_slots"
+      ],
+      "properties": {
+        "max_nodes": { "type": "integer", "minimum": 0 },
+        "max_cache_entries": { "type": "integer", "minimum": 0 },
+        "max_operations": { "type": "integer", "minimum": 0 },
+        "max_control_depth": { "type": "integer", "minimum": 0 },
+        "max_state_merges": { "type": "integer", "minimum": 0 },
+        "max_live_slots": { "type": "integer", "minimum": 0 },
+        "nodes_allocated": { "type": "integer", "minimum": 0 },
+        "operations": { "type": "integer", "minimum": 0 },
+        "ite_cache_hits": { "type": "integer", "minimum": 0 },
+        "cache_evictions": { "type": "integer", "minimum": 0 },
+        "state_merges": { "type": "integer", "minimum": 0 },
+        "peak_live_slots": { "type": "integer", "minimum": 0 }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "oneOf": [
+        {
+          "properties": {
+            "verdict": { "enum": ["proved"] },
+            "exit_code": { "enum": [0] },
+            "evidence_complete": { "enum": [true] },
+            "witnesses": { "maxItems": 0 },
+            "artifacts": { "items": { "$ref": "#/definitions/artifact_decoded" } }
+          },
+          "required": ["domain_bits", "domain_size"],
+          "not": {
+            "anyOf": [
+              { "required": ["failure_reason"] },
+              { "required": ["offending_role"] }
+            ]
+          }
+        },
+        {
+          "properties": {
+            "verdict": { "enum": ["disproved"] },
+            "exit_code": { "enum": [1] },
+            "evidence_complete": { "enum": [true] },
+            "witnesses": { "minItems": 1 },
+            "artifacts": { "items": { "$ref": "#/definitions/artifact_decoded" } }
+          },
+          "required": ["domain_bits", "domain_size", "failure_reason", "offending_role"]
+        },
+        {
+          "properties": {
+            "verdict": { "enum": ["unknown"] },
+            "exit_code": { "enum": [2] },
+            "evidence_complete": { "enum": [false] },
+            "witnesses": { "maxItems": 0 }
+          },
+          "required": ["failure_reason"],
+          "not": {
+            "anyOf": [
+              { "required": ["domain_bits"] },
+              { "required": ["domain_size"] },
+              { "required": ["inspect"] },
+              { "required": ["diff"] },
+              { "required": ["compare"] }
+            ]
+          }
+        },
+        {
+          "properties": {
+            "verdict": { "enum": ["invalid"] },
+            "exit_code": { "enum": [3] },
+            "evidence_complete": { "enum": [false] },
+            "witnesses": { "maxItems": 0 }
+          },
+          "required": ["failure_reason"],
+          "not": {
+            "anyOf": [
+              { "required": ["domain_bits"] },
+              { "required": ["domain_size"] },
+              { "required": ["inspect"] },
+              { "required": ["diff"] },
+              { "required": ["compare"] }
+            ]
+          }
+        },
+        {
+          "properties": {
+            "verdict": { "enum": ["error"] },
+            "exit_code": { "enum": [4] },
+            "evidence_complete": { "enum": [false] },
+            "witnesses": { "maxItems": 0 }
+          },
+          "required": ["failure_reason"],
+          "not": {
+            "anyOf": [
+              { "required": ["domain_bits"] },
+              { "required": ["domain_size"] },
+              { "required": ["inspect"] },
+              { "required": ["diff"] },
+              { "required": ["compare"] }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "oneOf": [
+        { "properties": { "evidence_complete": { "enum": [false] } } },
+        {
+          "properties": {
+            "evidence_complete": { "enum": [true] },
+            "domain_bits": { "enum": [32] },
+            "domain_size": { "enum": ["4294967296"] },
+            "artifacts": { "items": { "properties": { "arity": { "enum": [1] } } } },
+            "witnesses": { "items": { "$ref": "#/definitions/witness_len_1" } }
+          }
+        },
+        {
+          "properties": {
+            "evidence_complete": { "enum": [true] },
+            "domain_bits": { "enum": [64] },
+            "domain_size": { "enum": ["18446744073709551616"] },
+            "artifacts": { "items": { "properties": { "arity": { "enum": [2] } } } },
+            "witnesses": { "items": { "$ref": "#/definitions/witness_len_2" } }
+          }
+        },
+        {
+          "properties": {
+            "evidence_complete": { "enum": [true] },
+            "domain_bits": { "enum": [96] },
+            "domain_size": { "enum": ["79228162514264337593543950336"] },
+            "artifacts": { "items": { "properties": { "arity": { "enum": [3] } } } },
+            "witnesses": { "items": { "$ref": "#/definitions/witness_len_3" } }
+          }
+        },
+        {
+          "properties": {
+            "evidence_complete": { "enum": [true] },
+            "domain_bits": { "enum": [128] },
+            "domain_size": { "enum": ["340282366920938463463374607431768211456"] },
+            "artifacts": { "items": { "properties": { "arity": { "enum": [4] } } } },
+            "witnesses": { "items": { "$ref": "#/definitions/witness_len_4" } }
+          }
+        }
+      ]
+    },
+    {
+      "oneOf": [
+        {
+          "properties": {
+            "mode": { "enum": ["inspect"] },
+            "artifacts": {
+              "maxItems": 1,
+              "items": { "properties": { "role": { "enum": ["module"] } } }
+            }
+          },
+          "not": {
+            "anyOf": [
+              { "required": ["diff"] },
+              { "required": ["compare"] }
+            ]
+          },
+          "oneOf": [
+            {
+              "properties": {
+                "verdict": { "enum": ["proved"] },
+                "artifacts": {
+                  "minItems": 1,
+                  "maxItems": 1,
+                  "items": [{ "properties": { "role": { "enum": ["module"] } } }]
+                },
+                "inspect": {
+                  "properties": {
+                    "total_verified": { "enum": [true] },
+                    "trap_count": { "enum": ["0"] }
+                  }
+                }
+              },
+              "required": ["inspect"],
+              "oneOf": [
+                {
+                  "properties": {
+                    "return_mode": { "enum": ["strict-bool"] },
+                    "inspect": {
+                      "properties": {
+                        "strict_bool_verified": { "enum": [true] },
+                        "non_boolean_count": { "enum": ["0"] }
+                      }
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "return_mode": { "enum": ["truthy"] }
+                  }
+                }
+              ]
+            },
+            {
+              "properties": {
+                "verdict": { "enum": ["disproved"] },
+                "artifacts": {
+                  "minItems": 1,
+                  "maxItems": 1,
+                  "items": [{ "properties": { "role": { "enum": ["module"] } } }]
+                }
+              },
+              "required": ["inspect"]
+            },
+            {
+              "properties": { "evidence_complete": { "enum": [false] } },
+              "not": { "required": ["inspect"] }
+            }
+          ]
+        },
+        {
+          "properties": {
+            "mode": { "enum": ["diff"] },
+            "artifacts": {
+              "maxItems": 2,
+              "items": { "properties": { "role": { "enum": ["before", "after"] } } }
+            }
+          },
+          "not": {
+            "anyOf": [
+              { "required": ["inspect"] },
+              { "required": ["compare"] }
+            ]
+          },
+          "oneOf": [
+            {
+              "properties": {
+                "verdict": { "enum": ["proved"] },
+                "artifacts": {
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": [
+                    { "properties": { "role": { "enum": ["before"] } } },
+                    { "properties": { "role": { "enum": ["after"] } } }
+                  ]
+                }
+              },
+              "required": ["diff"],
+              "oneOf": [
+                {
+                  "properties": {
+                    "diff": {
+                      "properties": {
+                        "expected": { "enum": ["tighten"] },
+                        "partition": { "properties": { "only_after_accepts": { "enum": ["0"] } } }
+                      }
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "diff": {
+                      "properties": {
+                        "expected": { "enum": ["relax"] },
+                        "partition": { "properties": { "only_before_accepts": { "enum": ["0"] } } }
+                      }
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "diff": {
+                      "properties": {
+                        "expected": { "enum": ["equivalent"] },
+                        "partition": {
+                          "properties": {
+                            "only_after_accepts": { "enum": ["0"] },
+                            "only_before_accepts": { "enum": ["0"] }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "properties": {
+                "verdict": { "enum": ["disproved"] },
+                "artifacts": {
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": [
+                    { "properties": { "role": { "enum": ["before"] } } },
+                    { "properties": { "role": { "enum": ["after"] } } }
+                  ]
+                }
+              }
+            },
+            {
+              "properties": { "evidence_complete": { "enum": [false] } },
+              "not": { "required": ["diff"] }
+            }
+          ]
+        },
+        {
+          "properties": {
+            "mode": { "enum": ["compare"] },
+            "artifacts": {
+              "maxItems": 3,
+              "items": { "properties": { "role": { "enum": ["before", "after", "spec"] } } }
+            }
+          },
+          "not": {
+            "anyOf": [
+              { "required": ["inspect"] },
+              { "required": ["diff"] }
+            ]
+          },
+          "oneOf": [
+            {
+              "properties": {
+                "verdict": { "enum": ["proved"] },
+                "artifacts": {
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "items": [
+                    { "properties": { "role": { "enum": ["before"] } } },
+                    { "properties": { "role": { "enum": ["after"] } } },
+                    { "properties": { "role": { "enum": ["spec"] } } }
+                  ]
+                },
+                "compare": {
+                  "properties": {
+                    "obligations": {
+                      "properties": {
+                        "candidate_incorrect_acceptances": { "enum": ["0"] },
+                        "candidate_incorrect_rejections": { "enum": ["0"] },
+                        "lost_valid_acceptances": { "enum": ["0"] }
+                      }
+                    }
+                  }
+                }
+              },
+              "required": ["compare"]
+            },
+            {
+              "properties": {
+                "verdict": { "enum": ["disproved"] },
+                "artifacts": {
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "items": [
+                    { "properties": { "role": { "enum": ["before"] } } },
+                    { "properties": { "role": { "enum": ["after"] } } },
+                    { "properties": { "role": { "enum": ["spec"] } } }
+                  ]
+                }
+              }
+            },
+            {
+              "properties": { "evidence_complete": { "enum": [false] } },
+              "not": { "required": ["compare"] }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "definitions": {
+    "artifact_any": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "sha256", "byte_len"],
+      "properties": {
+        "role": { "type": "string", "enum": ["module", "before", "after", "spec"] },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "byte_len": { "type": "integer", "minimum": 1 },
+        "export_name": { "type": "string", "minLength": 1 },
+        "arity": { "type": "integer", "minimum": 1, "maximum": 4 },
+        "instruction_count": { "type": "integer", "minimum": 1 },
+        "local_count": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "artifact_decoded": {
+      "type": "object",
+      "required": ["role", "sha256", "byte_len", "export_name", "arity", "instruction_count", "local_count"]
+    },
+    "witness_len_1": {
+      "properties": {
+        "args_u32": { "minItems": 1, "maxItems": 1 },
+        "args_i32": { "minItems": 1, "maxItems": 1 },
+        "args_hex": { "minItems": 1, "maxItems": 1 }
+      }
+    },
+    "witness_len_2": {
+      "properties": {
+        "args_u32": { "minItems": 2, "maxItems": 2 },
+        "args_i32": { "minItems": 2, "maxItems": 2 },
+        "args_hex": { "minItems": 2, "maxItems": 2 }
+      }
+    },
+    "witness_len_3": {
+      "properties": {
+        "args_u32": { "minItems": 3, "maxItems": 3 },
+        "args_i32": { "minItems": 3, "maxItems": 3 },
+        "args_hex": { "minItems": 3, "maxItems": 3 }
+      }
+    },
+    "witness_len_4": {
+      "properties": {
+        "args_u32": { "minItems": 4, "maxItems": 4 },
+        "args_i32": { "minItems": 4, "maxItems": 4 },
+        "args_hex": { "minItems": 4, "maxItems": 4 }
+      }
+    },
+    "witness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["obligation", "witness_order", "args_u32", "args_i32", "args_hex", "outcomes"],
+      "properties": {
+        "obligation": { "type": "string", "minLength": 1 },
+        "witness_order": { "type": "string", "minLength": 1 },
+        "args_u32": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": { "type": "integer", "minimum": 0, "maximum": 4294967295 }
+        },
+        "args_i32": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 }
+        },
+        "args_hex": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": { "type": "string", "pattern": "^0x[0-9a-f]{8}$" }
+        },
+        "outcomes": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["role", "status"],
+            "properties": {
+              "role": { "type": "string", "enum": ["module", "before", "after", "spec"] },
+              "status": { "type": "string", "enum": ["returned", "trapped"] },
+              "raw_return_u32": { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+              "accepted": { "type": "boolean" },
+              "trap_offset": { "type": "integer", "minimum": 0 }
+            },
+            "oneOf": [
+              {
+                "properties": { "status": { "enum": ["returned"] } },
+                "required": ["raw_return_u32"],
+                "not": { "required": ["trap_offset"] }
+              },
+              {
+                "properties": { "status": { "enum": ["trapped"] } },
+                "required": ["trap_offset"],
+                "not": {
+                  "anyOf": [
+                    { "required": ["raw_return_u32"] },
+                    { "required": ["accepted"] }
+                  ]
+                }
+              }
+            ]
+          },
+          "oneOf": [
+            { "minItems": 1, "maxItems": 1 },
+            {
+              "minItems": 2,
+              "maxItems": 2,
+              "items": [
+                { "properties": { "role": { "enum": ["before"] } } },
+                { "properties": { "role": { "enum": ["after"] } } }
+              ]
+            },
+            {
+              "minItems": 3,
+              "maxItems": 3,
+              "items": [
+                { "properties": { "role": { "enum": ["before"] } } },
+                { "properties": { "role": { "enum": ["after"] } } },
+                { "properties": { "role": { "enum": ["spec"] } } }
+              ]
+            }
+          ]
+        }
+      },
+      "oneOf": [
+        { "$ref": "#/definitions/witness_len_1" },
+        { "$ref": "#/definitions/witness_len_2" },
+        { "$ref": "#/definitions/witness_len_3" },
+        { "$ref": "#/definitions/witness_len_4" }
+      ]
+    }
+  }
+}

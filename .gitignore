@@ -1,0 +1,10 @@
+/target
+/fuzz/target
+/fuzz/artifacts
+/fuzz/corpus
+**/*.rs.bk
+*.wasm
+!fuzz/seeds/wasm_ingest/*.wasm
+*.grtmp.*
+.DS_Store
+Thumbs.db
